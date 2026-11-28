@@ -153,6 +153,27 @@
 </style>
 </head>
 <body>
+<!-- Login gate (Nikhil): the whole portal is locked until a company signs in -->
+<div id="loginGate" style="position:fixed;inset:0;z-index:1000;background:#f4f2fb;display:flex;align-items:center;justify-content:center">
+  <div style="width:380px;max-width:92vw;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(40,20,90,.18);padding:30px 30px 26px">
+    <div style="font-size:30px;font-weight:800;color:#5202D9;letter-spacing:-.5px">aerrand</div>
+    <p id="gateSub" style="color:#6b6b76;margin:4px 0 18px;font-size:14px">Sign in to your company to manage deliveries.</p>
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <button type="button" id="tabSignin" onclick="setMode('signin')" style="padding:7px 16px;border:1px solid #5202D9;border-radius:999px;background:#5202D9;color:#fff;font-weight:600;font-size:13px;cursor:pointer">Sign in</button>
+      <button type="button" id="tabSignup" onclick="setMode('signup')" style="padding:7px 16px;border:1px solid #5202D9;border-radius:999px;background:#fff;color:#5202D9;font-weight:600;font-size:13px;cursor:pointer">Sign up</button>
+    </div>
+    <label style="font-size:11px;font-weight:700;color:#8a8a93;letter-spacing:.4px">COMPANY NAME</label>
+    <input id="gateCompany" type="text" autocomplete="off" style="width:100%;box-sizing:border-box;margin:5px 0 12px;padding:11px 12px;border:1px solid #e3e1ea;border-radius:9px;font-size:14px" placeholder="e.g. Acme Co">
+    <div id="gateEmailWrap" style="display:none">
+      <label style="font-size:11px;font-weight:700;color:#8a8a93;letter-spacing:.4px">COMPANY EMAIL</label>
+      <input id="gateEmail" type="email" autocomplete="off" style="width:100%;box-sizing:border-box;margin:5px 0 12px;padding:11px 12px;border:1px solid #e3e1ea;border-radius:9px;font-size:14px" placeholder="e.g. ops@acme.co">
+    </div>
+    <label style="font-size:11px;font-weight:700;color:#8a8a93;letter-spacing:.4px">PASSWORD</label>
+    <input id="gatePassword" type="password" style="width:100%;box-sizing:border-box;margin:5px 0 4px;padding:11px 12px;border:1px solid #e3e1ea;border-radius:9px;font-size:14px" placeholder="••••••••" onkeydown="if(event.key==='Enter')doAuth()">
+    <div id="gateMsg" style="color:#c0392b;font-size:12.5px;min-height:16px;margin:6px 0"></div>
+    <button type="button" id="gateBtn" onclick="doAuth()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#5202D9;color:#fff;font-weight:700;font-size:15px;cursor:pointer">Sign in</button>
+  </div>
+</div>
 <div class="app">
   <aside class="sidebar">
     <div class="logo">aerrand</div>
@@ -174,6 +195,7 @@
         <span class="chip" id="walletChip">Wallet —</span>
         <span class="chip off" id="keyChip">Not connected</span>
         <span class="chip env">● Sandbox</span>
+        <button class="copy" id="signOutBtn" onclick="signOut()" style="display:none">Sign out</button>
       </div>
     </div>
 
@@ -370,6 +392,46 @@ async function api(path,method,body,extra){
   if(extra) Object.assign(h,extra);
   const r=await fetch(path,{method,headers:h,body:body?JSON.stringify(body):undefined});
   const d=await r.json().catch(()=>({})); return {ok:r.ok,status:r.status,data:d};
+}
+
+/* company accounts — login gate (Nikhil) */
+let AUTH_MODE="signin";
+function setMode(m){
+  AUTH_MODE=m;
+  const si=$("tabSignin"), su=$("tabSignup");
+  const on="background:#5202D9;color:#fff", off="background:#fff;color:#5202D9";
+  si.style.cssText="padding:7px 16px;border:1px solid #5202D9;border-radius:999px;font-weight:600;font-size:13px;cursor:pointer;"+(m==="signin"?on:off);
+  su.style.cssText="padding:7px 16px;border:1px solid #5202D9;border-radius:999px;font-weight:600;font-size:13px;cursor:pointer;"+(m==="signup"?on:off);
+  $("gateEmailWrap").style.display = m==="signup" ? "block" : "none";
+  $("gateSub").textContent = m==="signup" ? "Create a company account to manage deliveries." : "Sign in to your company to manage deliveries.";
+  $("gateBtn").textContent = m==="signup" ? "Create account" : "Sign in";
+  $("gateMsg").textContent="";
+}
+async function doAuth(){
+  const name=$("gateCompany").value.trim();
+  const pw=$("gatePassword").value;
+  const email=$("gateEmail").value.trim();
+  if(!name||!pw||(AUTH_MODE==="signup"&&!email)){ $("gateMsg").textContent="Please fill in all fields."; return; }
+  $("gateBtn").disabled=true;
+  const r=await api(AUTH_MODE==="signup"?"/v1/auth/signup":"/v1/auth/login","POST",{company:name,email:email,password:pw});
+  $("gateBtn").disabled=false;
+  if(!r.ok){ $("gateMsg").textContent=(r.data&&(r.data.message||(r.data.error&&r.data.error.message)))||"Wrong company name or password."; return; }
+  API_KEY=r.data.key; BUSINESS=r.data.company||name;
+  $("keyChip").textContent="● "+BUSINESS; $("keyChip").className="chip env";
+  const q=$("btnQuote"); if(q) q.disabled=false;
+  const b=$("business"); if(b) b.value=BUSINESS;
+  $("signOutBtn").style.display="";
+  $("loginGate").style.display="none";
+  nav("overview"); loadWallet(); if(typeof loadAddresses==="function") loadAddresses();
+  toast("Signed in as "+BUSINESS);
+}
+function signOut(){
+  API_KEY=null; KEY_PREFIX=null; BUSINESS=""; ERRAND_ID=null;
+  $("keyChip").textContent="Not connected"; $("keyChip").className="chip off";
+  $("walletChip").textContent="Wallet —";
+  $("signOutBtn").style.display="none";
+  $("gatePassword").value="";
+  $("loginGate").style.display="flex";
 }
 
 /* keys (Nikhil) */
