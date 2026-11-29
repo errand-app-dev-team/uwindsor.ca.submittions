@@ -214,6 +214,14 @@
           <div class="card"><h3>Recent deliveries</h3><table><thead><tr><th>Code</th><th>Status</th><th style="text-align:right">Price</th></tr></thead><tbody id="ovDeliv"><tr><td colspan="3" class="empty">Nothing yet — create a delivery to begin.</td></tr></tbody></table></div>
           <div class="card"><h3>Recent events</h3><table><thead><tr><th>Event</th><th>Status</th></tr></thead><tbody id="ovEvents"><tr><td colspan="2" class="empty">No events yet.</td></tr></tbody></table></div>
         </div>
+        <div class="card" style="margin-top:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <h3 style="margin:0">Business report</h3>
+            <button class="ghost sm" style="margin:0" onclick="downloadReport()">⬇ Download report (CSV)</button>
+          </div>
+          <p class="d">A one-glance summary of this business's deliveries and spend.</p>
+          <div id="reportBody"><span class="note">Sign in to view the report.</span></div>
+        </div>
       </section>
 
       <!-- CREATE -->
@@ -379,7 +387,7 @@ function nav(p){
   $("p-"+p).classList.add("active");
   document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("active",a.dataset.p===p));
   $("pageTitle").textContent=TITLES[p];
-  if(p==="overview"){loadErrands();loadEvents();loadActive();}
+  if(p==="overview"){loadErrands();loadEvents();loadActive();loadReport();}
   if(p==="deliveries"){loadErrands();loadActive();}
   if(p==="wallet")loadWallet();
   if(p==="webhooks"){loadEvents();loadDeliveries();}
@@ -979,6 +987,38 @@ async function loadErrands(){
   const ovRow=e=>'<tr><td><b>'+e.delivery_code+'</b> '+(e.test_mode?'<span class="badge">TEST</span>':'')+'</td><td>'+statusChip(e.status)+'</td><td style="text-align:right">'+money(e.pricing.charge_total)+'</td></tr>';
   $("ovDeliv").innerHTML=_allDeliv.length?_allDeliv.slice(0,5).map(ovRow).join(""):'<tr><td colspan="3" class="empty">Nothing yet.</td></tr>';
   renderDeliveries();
+}
+
+/* business report (team) */
+async function loadReport(){
+  const box=$("reportBody"); if(!box) return;
+  if(!API_KEY){ box.innerHTML='<span class="note">Sign in to view the report.</span>'; return; }
+  const r=await api("/v1/reports/summary","GET"); if(!r.ok){ box.innerHTML='<span class="err">Couldn\'t load the report.</span>'; return; }
+  const d=r.data;
+  const chips=Object.entries(d.by_status||{}).map(([k,v])=>'<span class="badge" style="margin-right:6px">'+k+': '+v+'</span>').join("");
+  box.innerHTML =
+    kv("Total deliveries", d.total_errands) +
+    kv("Delivered today", d.delivered_today) +
+    kv("Total spend", money(d.total_spend_cad)) +
+    kv("Wallet balance", money(d.wallet_balance_cad)) +
+    (chips?'<div style="margin-top:8px">'+chips+'</div>':'');
+}
+async function downloadReport(){
+  if(!API_KEY){ toast("Sign in first"); return; }
+  const r=await api("/v1/errands","GET"); if(!r.ok){ toast("Couldn't export the report"); return; }
+  const rows=r.data.errands||[];
+  const esc=s=>'"'+String(s==null?"":s).replace(/"/g,'""')+'"';
+  const header=["Code","Status","Price (CAD)","Test mode","Created"];
+  const lines=[header.join(",")].concat(rows.map(e=>[
+    esc(e.delivery_code), esc(e.status), esc(e.pricing&&e.pricing.charge_total),
+    esc(e.test_mode?"yes":"no"), esc(e.created_at||"")
+  ].join(",")));
+  const blob=new Blob([lines.join("\n")],{type:"text/csv"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url; a.download="aerrand-business-report.csv"; document.body.appendChild(a); a.click();
+  a.remove(); URL.revokeObjectURL(url);
+  toast("Report downloaded ("+rows.length+" deliveries)");
 }
 function track(id){ if(id!==ERRAND_ID){ $("trackMsg").innerHTML=""; stopGraceCountdown(); _resetLeafletMap(); } ERRAND_ID=id; nav("tracking"); }
 
