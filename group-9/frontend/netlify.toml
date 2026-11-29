@@ -1,0 +1,22 @@
+# Netlify settings for the frontend. In Netlify, set "Base directory" to `frontend`.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# API calls go to the Django backend on Render, so the browser only ever talks to this site
+# (no CORS needed). Replace the address below with your Render URL.
+[[redirects]]
+  from = "/v1/*"
+  to = "https://aerrand-developer-api.onrender.com/v1/:splat"
+  status = 200
+  force = true
+
+# Single-page app: any other path (/dashboard, /admin, /login...) loads index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

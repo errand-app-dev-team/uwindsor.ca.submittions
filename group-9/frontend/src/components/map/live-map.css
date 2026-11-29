@@ -1,0 +1,77 @@
+/* LiveMap: the shared delivery map (customer tracking, dashboard, showcase, driver app). */
+.lm {
+  position: relative;
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #eef1f6;
+  isolation: isolate;
+  box-shadow: inset 0 0 0 1px rgba(36, 19, 95, 0.08);
+}
+.lm-canvas { position: absolute; inset: 0; z-index: 0; }
+.lm .leaflet-container { font-family: inherit; background: #eef1f6; }
+/* Calmer map colours, so the purple route and pins stand out. */
+.lm .leaflet-tile-pane { filter: saturate(0.45) brightness(1.05) contrast(0.92); }
+.lm .leaflet-control-attribution { font-size: 10px; background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(6px); border-radius: 8px 0 0 0; }
+.lm .leaflet-bar { border: 0; box-shadow: 0 6px 18px rgba(36, 19, 95, 0.14); border-radius: 12px; overflow: hidden; }
+.lm .leaflet-bar a { width: 34px; height: 34px; line-height: 34px; color: #24135f; border-color: #efeaff; transition: background 0.15s ease; }
+.lm .leaflet-bar a:hover { background: #f1ecff; }
+
+/* Route: a soft halo, and a purple line whose dashes flow toward the drop-off. */
+.lm-route-halo { stroke: #6a3df0; stroke-opacity: 0.16; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.lm-route { stroke: #6a3df0; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke-dasharray: 1 0; }
+.lm-route--guess { stroke-dasharray: 2 10; animation: lm-flow 1.2s linear infinite; }
+@keyframes lm-flow { to { stroke-dashoffset: -24; } }
+
+/* Pins drop in with a little bounce. */
+.lm-pin-wrap { background: none; border: 0; }
+.lm-pin {
+  width: 40px; height: 40px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg);
+  display: grid; place-items: center; color: #fff;
+  box-shadow: 0 10px 22px rgba(36, 19, 95, 0.28), 0 0 0 3px #fff;
+  animation: lm-drop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.lm-pin svg { width: 19px; height: 19px; transform: rotate(45deg); fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.lm-pin--pickup { background: linear-gradient(140deg, #24135f, #4b2bd6); }
+.lm-pin--dropoff { background: linear-gradient(140deg, #6a3df0, #9b7bff); animation-delay: 0.08s; }
+@keyframes lm-drop { from { opacity: 0; transform: translateY(-18px) rotate(-45deg) scale(0.6); } to { opacity: 1; transform: rotate(-45deg); } }
+
+/* Driver: a white puck with a breathing ring and a heading arrow. */
+.lm-driver-wrap { background: none; border: 0; }
+.lm-driver { position: relative; width: 56px; height: 56px; display: grid; place-items: center; }
+.lm-driver-pulse { position: absolute; inset: 6px; border-radius: 50%; background: rgba(106, 61, 240, 0.28); animation: lm-pulse 2s ease-out infinite; }
+.lm-driver-heading {
+  position: absolute; inset: 0; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lm-driver-heading::before {
+  content: ''; position: absolute; left: 50%; top: 2px; translate: -50% 0;
+  border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 10px solid #6a3df0;
+  filter: drop-shadow(0 2px 2px rgba(36, 19, 95, 0.3));
+}
+.lm-driver-dot {
+  position: relative; width: 34px; height: 34px; border-radius: 50%;
+  background: #fff; display: grid; place-items: center; color: #4b2bd6;
+  box-shadow: 0 8px 20px rgba(36, 19, 95, 0.3), 0 0 0 3px #6a3df0;
+}
+.lm-driver-dot svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes lm-pulse { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(1.9); opacity: 0; } }
+
+.lm-recenter {
+  position: absolute; z-index: 500; right: 10px; bottom: 26px; width: 38px; height: 38px;
+  border: 0; border-radius: 12px; background: #fff; color: #24135f; cursor: pointer;
+  display: grid; place-items: center; box-shadow: 0 6px 18px rgba(36, 19, 95, 0.16);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s ease;
+}
+.lm-recenter:hover { background: #f1ecff; transform: scale(1.06); }
+.lm-recenter:active { transform: scale(0.94); }
+.lm-recenter:focus-visible { outline: 3px solid #6a3df0; outline-offset: 2px; }
+.lm-recenter svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lm-pin, .lm-driver-pulse, .lm-route--guess { animation: none; }
+  .lm-driver-heading, .lm-recenter { transition: none; }
+}
+
+/* Google Maps version: our own HTML pins are used as Advanced Markers. */
+.lm--google .lm-pin, .lm--google .lm-driver { cursor: default; }
+.lm--google .gm-style-cc, .lm--google .gmnoprint a { font-size: 10px; }

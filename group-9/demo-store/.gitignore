@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# Holds the store's Aerrand API key. Never commit it.
+server/settings.local.json

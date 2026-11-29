@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>{{ subject }}</title>
+<style>
+  /* Email apps ignore most CSS, so the layout below uses tables and inline styles.
+     These rules only add a phone layout and a dark mode where the app supports them. */
+  body { margin: 0; padding: 0; width: 100% !important; -webkit-text-size-adjust: 100%; }
+  a { color: #5326d9; }
+  @media (max-width: 620px) {
+    .wrap { width: 100% !important; }
+    .pad { padding-left: 22px !important; padding-right: 22px !important; }
+    .headline { font-size: 22px !important; }
+    .btn a { display: block !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .bg { background: #120f24 !important; }
+    .card { background: #1d1838 !important; }
+    .ink { color: #f1edff !important; }
+    .muted { color: #b7b1d6 !important; }
+    .box { background: #272148 !important; border-color: #3a3264 !important; }
+    .rule { border-color: #3a3264 !important; }
+  }
+</style>
+</head>
+<body class="bg" style="margin:0;padding:0;background:#f4f2fb;">
+  <!-- Preview line shown in the inbox list, then hidden -->
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">{{ preheader }}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bg" style="background:#f4f2fb;">
+    <tr>
+      <td align="center" style="padding:28px 12px 36px;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="wrap" style="width:600px;max-width:600px;">
+
+          {% if redirected_from %}
+          <tr>
+            <td style="padding:0 0 12px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="background:#fff4dd;border:1px dashed #e0a43a;border-radius:10px;padding:10px 14px;font:600 12px/1.5 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#8a5300;">
+                    Test inbox: this email was meant for {{ redirected_from }}.
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          {% endif %}
+
+          <!-- Header -->
+          <tr>
+            <td style="background:#6a3df0;background-image:linear-gradient(135deg,#4b2bd6,#7c55f5);border-radius:18px 18px 0 0;padding:26px 36px;" class="pad">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="font:800 24px/1 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#ffffff;letter-spacing:-0.5px;">
+                    aerrand<span style="font-weight:500;font-size:13px;letter-spacing:0;color:#d9cffd;">&nbsp;&nbsp;developers</span>
+                  </td>
+                  {% if test_mode %}
+                  <td align="right" style="font:700 11px/1 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+                    <span style="background:#ffe7a8;color:#6b4b00;border-radius:99px;padding:6px 10px;letter-spacing:0.4px;">TEST MONEY</span>
+                  </td>
+                  {% endif %}
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Card -->
+          <tr>
+            <td class="card pad" style="background:#ffffff;border-radius:0 0 18px 18px;padding:34px 36px 30px;">
+              {% if eyebrow %}
+              <p style="margin:0 0 10px;font:800 12px/1.4 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:{{ eyebrow_color|default:'#5326d9' }};">{{ eyebrow }}</p>
+              {% endif %}
+              <h1 class="ink headline" style="margin:0 0 16px;font:800 26px/1.25 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1d1640;letter-spacing:-0.5px;">{{ headline }}</h1>
+
+              {% for paragraph in paragraphs %}
+              <p class="muted" style="margin:0 0 14px;font:400 16px/1.6 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#4a4568;">{{ paragraph }}</p>
+              {% endfor %}
+
+              {% if quote %}
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 18px;">
+                <tr>
+                  <td class="box ink" style="border-left:4px solid #6a3df0;background:#f6f3ff;border-radius:0 10px 10px 0;padding:14px 16px;font:400 15px/1.6 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1d1640;">{{ quote }}</td>
+                </tr>
+              </table>
+              {% endif %}
+
+              {% if details %}
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="box" style="margin:8px 0 22px;background:#f8f6ff;border:1px solid #ebe7f7;border-radius:12px;">
+                {% for label, value in details %}
+                <tr>
+                  <td class="muted" style="padding:{% if forloop.first %}14px{% else %}8px{% endif %} 16px {% if forloop.last %}14px{% else %}8px{% endif %};font:600 13px/1.4 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#625d7f;width:42%;">{{ label }}</td>
+                  <td class="ink" align="right" style="padding:{% if forloop.first %}14px{% else %}8px{% endif %} 16px {% if forloop.last %}14px{% else %}8px{% endif %};font:700 14px/1.4 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1d1640;">{{ value }}</td>
+                </tr>
+                {% endfor %}
+              </table>
+              {% endif %}
+
+              {% if button_url %}
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn" style="margin:6px 0 8px;">
+                <tr>
+                  <td align="center" style="border-radius:12px;background:{{ button_color|default:'#6a3df0' }};">
+                    <a href="{{ button_url }}" style="display:inline-block;padding:14px 26px;font:700 15px/1 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#ffffff;text-decoration:none;border-radius:12px;">{{ button_label }}</a>
+                  </td>
+                </tr>
+              </table>
+              {% endif %}
+
+              {% if note %}
+              <p class="muted" style="margin:18px 0 0;font:400 13px/1.6 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#7a7499;">{{ note }}</p>
+              {% endif %}
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding:22px 36px 0;" class="pad">
+              <p class="muted" style="margin:0 0 6px;font:400 12px/1.6 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#8a85a8;">{{ reason }}</p>
+              <p class="muted" style="margin:0;font:400 12px/1.6 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#8a85a8;">
+                Aerrand Developer API · Windsor, ON{% if settings_url %} · <a href="{{ settings_url }}" style="color:#7a6fb0;">Email settings</a>{% endif %}
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
