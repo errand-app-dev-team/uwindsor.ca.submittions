@@ -9,9 +9,22 @@ from datetime import datetime, timezone
 
 from . import db, geocoding
 
+# A business can keep at most this many saved addresses.
+MAX_SAVED = 5
+
 
 def _col():
     return db.get_db()["saved_addresses"]
+
+
+def count(owner):
+    return _col().count_documents({"business_owner_id": owner})
+
+
+def delete(owner, addr_id):
+    """Remove one saved address (scoped to the owner). Returns True if one was removed."""
+    res = _col().delete_one({"business_owner_id": owner, "id": addr_id})
+    return res.deleted_count > 0
 
 
 def save(owner, label, query):

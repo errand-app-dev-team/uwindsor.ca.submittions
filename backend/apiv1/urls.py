@@ -21,6 +21,7 @@ urlpatterns = [
     path("geocode", views.geocode_address, name="geocode"),
     path("quotes", views.quotes, name="quotes"),
     path("addresses", views.addresses_collection, name="addresses"),
+    path("addresses/<str:addr_id>", views.address_detail, name="address-detail"),
     path("errands", views.errands_collection, name="errands"),
     path("errands/<str:errand_id>", views.get_errand, name="get-errand"),
 

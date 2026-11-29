@@ -909,6 +909,11 @@ def addresses_collection(request):
     owner = request.user.business_owner_id
     if request.method == "POST":
         require_scope(request, "create")
+        if addresses.count(owner) >= addresses.MAX_SAVED:
+            return error_response(
+                "saved_address_limit",
+                f"You can save up to {addresses.MAX_SAVED} addresses. Delete one to add another.",
+                409)
         body = request.data or {}
         saved = addresses.save(owner, body.get("label", ""), body.get("address", ""))
         if not saved:
@@ -917,6 +922,17 @@ def addresses_collection(request):
         return Response(saved, status=201)
     require_scope(request, "read")
     return Response({"addresses": addresses.list_for(owner)})
+
+
+@api_view(["DELETE"])
+@authentication_classes([ApiKeyAuthentication])
+@permission_classes([IsAuthenticated])
+def address_detail(request, addr_id):
+    """Delete one saved address (scoped to this business)."""
+    require_scope(request, "create")
+    if not addresses.delete(request.user.business_owner_id, addr_id):
+        return error_response("address_not_found", "Saved address not found.", 404)
+    return Response(status=204)
 
 
 # --------------------------------------------------------------------------- #

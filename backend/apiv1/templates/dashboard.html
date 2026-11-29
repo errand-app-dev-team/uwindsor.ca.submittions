@@ -227,7 +227,7 @@
       <!-- CREATE -->
       <section class="page" id="p-create">
         <div class="card"><h3>1 · API key &amp; wallet</h3><p class="d">A business gets a key (stored only as a hash) and a prepaid wallet. Rotate or revoke instantly — every action is audit-logged.</p>
-          <label>Business name</label><input id="business" value="Acme Co">
+          <label>Business name</label><input id="business" placeholder="Your business name" autocomplete="off">
           <button id="btnKey" onclick="genKey()">Generate test key</button>
           <div class="result" id="keyOut"></div></div>
         <div class="card"><h3>Saved addresses</h3><p class="d">Save places you use often (a warehouse, a store). We look up the coordinates once, and you can pick them by name for pickup or drop-off below.</p>
@@ -257,7 +257,7 @@
         <div class="card"><h3>3 · Create the delivery</h3><p class="d">Booking charges the wallet and emits events. Then track it live.</p>
           <label>Recipient name</label><input id="rName" value="Jordan Alvarez">
           <label>Recipient phone</label><input id="rPhone" value="+15195550188">
-          <label>Scheduled time (optional — blank = ASAP)</label><input id="schedAt" type="datetime-local">
+          <label>Scheduled time (required)</label><input id="schedAt" type="datetime-local" required>
           <button id="btnCreate" onclick="createErrand()" disabled>Create delivery</button><div class="result" id="errandOut"></div></div>
       </section>
 
@@ -544,18 +544,29 @@ async function loadAddresses(){
   SAVED_ADDRS=r.data.addresses||[];
   renderAddresses();
 }
+const MAX_ADDRS=5;
 function renderAddresses(){
-  $("addrMsg").textContent=SAVED_ADDRS.length?"":"No saved addresses yet.";
+  const atMax=SAVED_ADDRS.length>=MAX_ADDRS;
+  $("addrMsg").textContent=SAVED_ADDRS.length?(SAVED_ADDRS.length+" of "+MAX_ADDRS+" saved"+(atMax?" — delete one to add another.":"")):"No saved addresses yet.";
+  if($("btnAddr")) $("btnAddr").disabled=atMax||!API_KEY;
   $("addrList").innerHTML=SAVED_ADDRS.length?'<table><thead><tr><th>Label</th><th>Address</th><th></th></tr></thead><tbody>'+
     SAVED_ADDRS.map((a,i)=>'<tr><td><b>'+esc(a.label)+'</b></td><td>'+esc(a.address)+'</td><td style="text-align:right;white-space:nowrap">'+
       '<button class="ghost sm" onclick="useAddress('+i+',\'puSel\')">Pickup</button>'+
-      '<button class="ghost sm" onclick="useAddress('+i+',\'doSel\')">Drop-off</button></td></tr>').join("")+'</tbody></table>':"";
+      '<button class="ghost sm" onclick="useAddress('+i+',\'doSel\')">Drop-off</button>'+
+      '<button class="ghost sm" style="color:#c0392b;border-color:#e3b4ae" onclick="deleteAddress(\''+esc(a.id)+'\')">Delete</button></td></tr>').join("")+'</tbody></table>':"";
   // offer saved labels as suggestions in the pickup / drop-off fields
   document.querySelectorAll("#places option[data-saved]").forEach(o=>o.remove());
   SAVED_ADDRS.forEach(a=>{const o=document.createElement("option");o.value=a.label;o.dataset.saved="1";o.textContent=a.address;$("places").prepend(o);});
 }
 function useAddress(i,field){ $(field).value=SAVED_ADDRS[i].label; toast((field==="puSel"?"Pickup":"Drop-off")+" set to "+SAVED_ADDRS[i].label); }
+async function deleteAddress(id){
+  if(!API_KEY) return;
+  const r=await api("/v1/addresses/"+encodeURIComponent(id),"DELETE");
+  if(!r.ok){ toast("Couldn't delete that address"); return; }
+  SAVED_ADDRS=SAVED_ADDRS.filter(a=>a.id!==id); renderAddresses(); toast("Address deleted");
+}
 async function saveAddress(){
+  if(SAVED_ADDRS.length>=MAX_ADDRS) return fail($("addrMsg"),"You can save up to "+MAX_ADDRS+" addresses. Delete one first.");
   const label=$("addrLabel").value.trim(), address=$("addrQuery").value.trim();
   if(!address) return fail($("addrMsg"),"Type an address to save.");
   $("btnAddr").disabled=true; $("addrMsg").textContent="Looking up the address…";
@@ -588,8 +599,9 @@ async function getQuote(){
 /* create + tracking (Sai) */
 async function createErrand(){
   if(!PICKUP||!DROP) return fail($("errandOut"),"Get a quote first.");
+  if(!$("schedAt").value) return fail($("errandOut"),"Please pick a scheduled date and time before creating the delivery.");
   const body={quote_id:QUOTE_ID,pickup:{lat:PICKUP.lat,lng:PICKUP.lng},dropoff:{lat:DROP.lat,lng:DROP.lng,contact:{name:$("rName").value,phone_number:$("rPhone").value},preference:"leave_at_door"}};
-  if($("schedAt").value) body.scheduled_at=new Date($("schedAt").value).toISOString();
+  body.scheduled_at=new Date($("schedAt").value).toISOString();
   const r=await api("/v1/errands","POST",body);
   if(!r.ok) return fail($("errandOut"),(r.data.error&&r.data.error.message)||("Error "+r.status));
   const e=r.data; ERRAND_ID=e.errand_id; $("trackMsg").innerHTML="";

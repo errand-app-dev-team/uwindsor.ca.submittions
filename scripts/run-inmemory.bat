@@ -1,12 +1,13 @@
 @echo off
 REM Run the Aerrand API locally with NO MongoDB or Redis needed - just Python.
-REM Data lives in memory while the server runs (fine for trying the app / the demo).
+REM Data is saved to disk (backend\.aerrand-data.pkl) and survives restarts, so
+REM accounts, deliveries and wallets are still there next time you run it.
 REM When it starts, open:  http://127.0.0.1:8000/
 cd /d "%~dp0\..\backend"
 
 set DJANGO_SETTINGS_MODULE=config.settings
 set API_KEY_HASH_PEPPER=dev-pepper-local
-set INMEMORY_DB=1
+set PERSIST_DB=1
 
 if not exist .venv (
   echo Creating Python environment (first run only)...

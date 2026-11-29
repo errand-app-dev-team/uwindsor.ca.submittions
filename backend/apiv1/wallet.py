@@ -6,6 +6,7 @@ Amounts are stored in cents to avoid floating-point errors.
 """
 import hashlib
 import hmac
+import os
 import urllib.parse
 from datetime import datetime, timezone
 
@@ -16,11 +17,11 @@ LOW_BALANCE_CENTS = 2000  # $20.00
 # When a charge drops the wallet below the low line we email the business; new
 # deliveries stay blocked until they top up manually (no auto-reload).
 # Where low-balance alerts go if a business hasn't set its own address.
-DEFAULT_ALERT_EMAIL = "charansaid2004@gmail.com"
+DEFAULT_ALERT_EMAIL = "nathinikhil28@gmail.com"
 # The low-balance email offers a one-click top-up of this amount.
 TOPUP_OFFER_CENTS = 5000  # $50.00
 # Base URL used to build the Yes/No top-up links in the email (local demo).
-PORTAL_BASE = "http://127.0.0.1:8000"
+PORTAL_BASE = os.environ.get("PORTAL_BASE", "http://127.0.0.1:8000")
 # Secret that signs the one-click top-up links so they can't be forged or tampered.
 TOPUP_LINK_SECRET = "topup_link_demo_secret"
 

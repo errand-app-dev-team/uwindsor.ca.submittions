@@ -1,13 +1,14 @@
 #!/bin/bash
 # Run the Aerrand API locally with NO MongoDB or Redis needed — just Python.
-# Data lives in memory while the server runs (fine for trying the app / the demo).
+# Data is saved to disk (backend/.aerrand-data.pkl) and survives restarts, so
+# accounts, deliveries and wallets are still there next time you run it.
 # When it starts, open:  http://127.0.0.1:8000/
 set -e
 cd "$(dirname "$0")/../backend"
 
 export DJANGO_SETTINGS_MODULE=config.settings
 export API_KEY_HASH_PEPPER=dev-pepper-local
-export INMEMORY_DB=1
+export PERSIST_DB=1
 
 # Optional: load Gmail credentials for real low-balance emails (git-ignored, private).
 # Create backend/.env.email with EMAIL_HOST_USER and EMAIL_HOST_PASSWORD to enable.

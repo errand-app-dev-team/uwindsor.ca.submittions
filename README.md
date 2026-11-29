@@ -44,8 +44,8 @@ The first run sets up the environment automatically. When it says it's ready, op
 
 - **http://127.0.0.1:8000/** — the developer portal
 
-It uses an in-memory database, so data lasts while the server is running (perfect for
-trying it out and for the demo). Stop it with `Ctrl+C`.
+It saves data to a file on disk (`backend/.aerrand-data.pkl`), so your accounts,
+deliveries and wallets are still there the next time you run it. Stop it with `Ctrl+C`.
 
 ## Running the project (Docker, with persistent storage)
 
