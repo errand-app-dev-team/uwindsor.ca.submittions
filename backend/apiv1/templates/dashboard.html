@@ -697,10 +697,14 @@ function renderTrack(t){
   const terminal=(t.status==="delivered"||t.status==="cancelled");
   $("trackActions").style.display = terminal ? "none" : "";
   $("trackSummary").innerHTML = terminal ? renderSummary(t) : "";
-  $("btnAdvance").disabled=terminal;
+  // At the drop-off, the delivery is completed by entering the handover code
+  // (proof of delivery) — not by advancing — so disable Advance there.
+  const atDropoff = (t.status==="arrived_dropoff");
+  $("btnAdvance").disabled=terminal||atDropoff;
   $("btnCancel").disabled=terminal;
   // Proof of delivery becomes available once the driver reaches the drop-off.
-  $("btnProof").style.display = (t.status==="arrived_dropoff") ? "" : "none";
+  $("btnProof").style.display = atDropoff ? "" : "none";
+  if(atDropoff && !terminal) $("trackMsg").innerHTML='<b style="color:var(--violet)">Driver is at the drop-off.</b> Enter the handover code to confirm delivery and capture who received it.';
   // Label the Cancel button with the fee it would charge right now (0 before a driver accepts).
   const c=t.cancellation||{};
   const feeNow=(c.fee_cents||0)/100;
@@ -1017,20 +1021,15 @@ async function loadReport(){
 }
 async function downloadReport(){
   if(!API_KEY){ toast("Sign in first"); return; }
-  const r=await api("/v1/errands","GET"); if(!r.ok){ toast("Couldn't export the report"); return; }
-  const rows=r.data.errands||[];
-  const esc=s=>'"'+String(s==null?"":s).replace(/"/g,'""')+'"';
-  const header=["Code","Status","Price (CAD)","Test mode","Created"];
-  const lines=[header.join(",")].concat(rows.map(e=>[
-    esc(e.delivery_code), esc(e.status), esc(e.pricing&&e.pricing.charge_total),
-    esc(e.test_mode?"yes":"no"), esc(e.created_at||"")
-  ].join(",")));
-  const blob=new Blob([lines.join("\n")],{type:"text/csv"});
+  // Detailed server-side report: recipient, driver, proof of delivery, price breakdown, timestamps.
+  const r=await fetch("/v1/reports/errands.csv",{headers:{"Authorization":"Bearer "+API_KEY}});
+  if(!r.ok){ toast("Couldn't export the report"); return; }
+  const blob=await r.blob();
   const url=URL.createObjectURL(blob);
   const a=document.createElement("a");
   a.href=url; a.download="aerrand-business-report.csv"; document.body.appendChild(a); a.click();
   a.remove(); URL.revokeObjectURL(url);
-  toast("Report downloaded ("+rows.length+" deliveries)");
+  toast("Detailed report downloaded");
 }
 function track(id){ if(id!==ERRAND_ID){ $("trackMsg").innerHTML=""; stopGraceCountdown(); _resetLeafletMap(); } ERRAND_ID=id; nav("tracking"); }
 

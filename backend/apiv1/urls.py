@@ -47,4 +47,5 @@ urlpatterns = [
 
     # reporting (team)
     path("reports/summary", views.reports_summary, name="reports-summary"),
+    path("reports/errands.csv", views.reports_errands_csv, name="reports-errands-csv"),
 ]

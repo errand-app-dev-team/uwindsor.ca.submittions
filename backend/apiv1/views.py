@@ -986,3 +986,16 @@ def webhook_send_test(request):
 def reports_summary(request):
     require_scope(request, "read")
     return Response(reports.summary(request.user.business_owner_id))
+
+
+@api_view(["GET"])
+@authentication_classes([ApiKeyAuthentication])
+@permission_classes([IsAuthenticated])
+def reports_errands_csv(request):
+    """Detailed delivery report as CSV — who it was for, who delivered it, who received
+    it (proof), full price breakdown and timestamps."""
+    require_scope(request, "read")
+    csv_text = reports.errands_csv(request.user.business_owner_id)
+    resp = HttpResponse(csv_text, content_type="text/csv")
+    resp["Content-Disposition"] = 'attachment; filename="aerrand-business-report.csv"'
+    return resp

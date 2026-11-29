@@ -4,6 +4,8 @@ Aggregates the business's own errands: how many there are, a breakdown by status
 many were delivered today, total spend, and the current wallet balance. Scoped to the
 owning business (tenant isolation).
 """
+import csv
+import io
 from collections import Counter
 from datetime import datetime, timezone
 
@@ -40,3 +42,57 @@ def _as_date(value):
     if hasattr(value, "date"):
         return value.date()
     return datetime.fromisoformat(str(value).replace("Z", "+00:00")).date()
+
+
+def _fmt_dt(value):
+    """Return a readable 'YYYY-MM-DD HH:MM:SS' timestamp (or '')."""
+    if not value:
+        return ""
+    if hasattr(value, "isoformat"):
+        value = value.isoformat()
+    return str(value).replace("T", " ")[:19]
+
+
+def _delivered_at(doc):
+    for ev in (doc.get("timeline") or []):
+        if ev.get("status") == "delivered":
+            return _fmt_dt(ev.get("at"))
+    return ""
+
+
+def errands_csv(owner):
+    """A detailed, human-readable CSV of every delivery for this business: what it was,
+    who it was for, who delivered it, who received it (proof of delivery), the full price
+    breakdown and the key timestamps. Scoped to the owning business."""
+    rows = list(db.errands().find({"business_owner_id": owner}).sort("created_at", -1))
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow([
+        "Delivery code", "Status", "Test mode", "Vehicle",
+        "Pickup (lat, lng)", "Drop-off (lat, lng)",
+        "Recipient", "Recipient phone",
+        "Driver (delivered by)", "Received by (proof)", "Proof note", "Received at",
+        "Route price (CAD)", "HST (CAD)", "Total charged (CAD)", "Payment",
+        "Scheduled", "Created", "Delivered",
+    ])
+    for d in rows:
+        pu = d.get("pickup") or {}
+        do = d.get("dropoff") or {}
+        contact = do.get("contact") or {}
+        driver = d.get("driver") or {}
+        proof = d.get("proof_of_delivery") or {}
+        pr = d.get("pricing") or {}
+        pay = d.get("payment") or {}
+        w.writerow([
+            d.get("delivery_code", ""), d.get("status", ""),
+            "yes" if d.get("test_mode") else "no", d.get("vehicle_type", ""),
+            f"{pu.get('lat', '')}, {pu.get('lng', '')}",
+            f"{do.get('lat', '')}, {do.get('lng', '')}",
+            contact.get("name", ""), contact.get("phone_number", ""),
+            driver.get("name", ""), proof.get("recipient_name", ""),
+            proof.get("note", ""), _fmt_dt(proof.get("confirmed_at")),
+            pr.get("routePrice", ""), pr.get("hst", ""), pr.get("chargeTotal", ""),
+            pay.get("status", ""),
+            _fmt_dt(d.get("scheduled_at")), _fmt_dt(d.get("created_at")), _delivered_at(d),
+        ])
+    return buf.getvalue()
