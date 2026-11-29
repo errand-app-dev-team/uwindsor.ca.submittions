@@ -626,9 +626,12 @@ function _renderMap(t){
   if(!_lfMap || _lfErrandId !== t.errand_id){
     _resetLeafletMap();
     _lfMap = L.map("mapBox", {zoomControl:true, attributionControl:true, scrollWheelZoom:false});
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    // CARTO Voyager basemap — free, reliable, no API key, and (unlike OpenStreetMap's
+    // own tile server) it isn't rate-blocked when embedded, so tiles always load.
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      maxZoom: 20,
+      subdomains: "abcd",
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>',
     }).addTo(_lfMap);
     _lfPickup  = L.marker(pu,  {icon: L.divIcon({className:"", html:'<div class="pin pin-pu">P</div>', iconSize:[18,18], iconAnchor:[9,9]})}).addTo(_lfMap).bindTooltip("Pickup",{direction:"top", offset:[0,-10]});
     _lfDropoff = L.marker(dof, {icon: L.divIcon({className:"", html:'<div class="pin pin-do">D</div>', iconSize:[18,18], iconAnchor:[9,9]})}).addTo(_lfMap).bindTooltip("Drop-off",{direction:"top", offset:[0,-10]});
