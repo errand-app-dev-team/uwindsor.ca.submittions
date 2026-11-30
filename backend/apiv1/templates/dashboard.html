@@ -229,7 +229,9 @@
         <div class="card"><h3>1 · API key &amp; wallet</h3><p class="d">A business gets a key (stored only as a hash) and a prepaid wallet. Rotate or revoke instantly — every action is audit-logged.</p>
           <label>Business name</label><input id="business" placeholder="Your business name" autocomplete="off">
           <button id="btnKey" onclick="genKey()">Generate test key</button>
-          <div class="result" id="keyOut"></div></div>
+          <div class="result" id="keyOut"></div>
+          <button class="ghost sm" style="margin-top:10px" onclick="loadAudit()">🔎 View audit log</button>
+          <div class="result" id="auditOut"></div></div>
         <div class="card"><h3>Saved addresses</h3><p class="d">Save places you use often (a warehouse, a store). We look up the coordinates once, and you can pick them by name for pickup or drop-off below.</p>
           <label>Label</label><input id="addrLabel" placeholder="e.g. Warehouse">
           <label>Address</label><input id="addrQuery" placeholder="e.g. 401 Sunset Ave, Windsor, ON">
@@ -533,6 +535,17 @@ async function topup(amount){
 }
 
 /* pricing (Sujith) */
+/* API-key audit log (Nikhil) */
+async function loadAudit(){
+  if(!API_KEY){ toast("Sign in first"); return; }
+  const r=await api("/v1/keys/audit","GET");
+  const rows=(r.ok&&r.data.audit)||[];
+  if(!rows.length){ show($("auditOut"),'<span class="note">No key activity yet — generate, rotate or revoke a key.</span>'); return; }
+  const html='<table style="margin-top:8px"><thead><tr><th>Action</th><th>Key</th><th>When</th></tr></thead><tbody>'+
+    rows.slice(0,15).map(a=>'<tr><td><span class="badge">'+a.action+'</span></td><td class="mono" style="font-size:11px">'+(a.key_prefix||'—')+'</td><td>'+(a.at||'').slice(5,16).replace("T"," ")+'</td></tr>').join("")+'</tbody></table>';
+  show($("auditOut"),html);
+}
+
 /* saved addresses (Sujith) */
 let SAVED_ADDRS=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
