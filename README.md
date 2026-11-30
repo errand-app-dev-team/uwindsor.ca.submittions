@@ -1,171 +1,133 @@
-# uwindsor.ca Submissions
+# Aerrand Developer API — Business 3, Group 6
 
-This repository collects the project submissions from every group. Each group
-submits its work by opening a **pull request** from its own fork.
+**Course:** COMP8967 — Master of Applied Computing, Industry Partnership Program (University of Windsor)
+**Industry partner:** Aerrand Technologies Inc. (Windsor, ON)
+**Team:** Business 3 — Group 6
 
-## The one rule
+> A secure, key-authenticated public API (`/v1`) that lets outside businesses quote, book,
+> pay for, track, and cancel Aerrand deliveries programmatically — and receive webhooks —
+> without ever touching Aerrand's existing dashboard or driver systems.
 
-**Fork this repository, push your work to a branch on your fork, and open a
-pull request that names your group in the description.**
+---
 
-Do not try to push directly to this repository. It will not work, and the
-section below explains why.
+## Status
 
-## Why you cannot push directly
+**Complete — final demo build.** The whole delivery loop works on test data: generate an
+API key, get a server-computed price, book a delivery, pay from a prepaid wallet, track the
+driver live, and receive signed webhooks. A developer portal ties it all together, and all
+123 automated tests pass.
 
-- **The push is rejected.** Only the Aerrand team has write access, so
-  `git push` to this repository fails with
-  `Permission denied ... The requested URL returned error: 403`. This is
-  expected and is not a problem with your account or your setup.
-- **Write access would put every group's work at risk.** Anyone who can push
-  here can also overwrite or delete `main` and any other group's branch, by
-  accident or otherwise.
-- **There is no record of who submitted what.** A direct push does not say
-  which group it belongs to. A pull request shows the group, the author, the
-  time, and every change in one place.
-- **Nothing can be checked before it lands.** A pull request lets us catch
-  problems such as committed API keys, `node_modules/`, or files in the wrong
-  place, and leave feedback, before anything is added to the shared
-  repository.
+Working endpoints (all under `/v1/`):
 
-## Step-by-step
+- **Keys:** `POST /keys`, `POST /keys/revoke`, `POST /keys/rotate`, `GET /keys/audit`
+- **Pricing & booking:** `POST /quotes`, `POST /errands` (single + multi-stop), `GET /errands/{id}`, `GET /geocode`, `GET /service-areas`
+- **Wallet:** `GET /wallet`, `POST /wallet/topup`, `GET /wallet/statement.csv`
+- **Tracking & cancel:** `GET /errands/{id}/tracking`, `POST /errands/{id}/cancel`, `GET /errands/{id}/proof`, `GET /livefeed`
+- **Webhooks:** `GET /webhooks`, `POST /webhooks/test`, `GET /events`, `GET /webhooks/deliveries`
+- **Health:** `GET /health`
 
-The example below is for **Group 6**. Replace `6` with your own group number.
+Every request authenticates with `Authorization: Bearer ak_test_...`; keys are stored only
+as a hash.
 
-### 1. Fork the repository
+## Running the project (just Python — easiest)
 
-Open <https://github.com/errand-app-dev-team/uwindsor.ca.submittions> and click
-**Fork** in the top right. This creates a copy under your own GitHub account
-that you are allowed to push to.
+No Docker, MongoDB, or Redis needed. You only need **Python 3.11+** installed. From the repo root:
 
-Only **one member** of the group needs to fork. See
-[Working with your teammates](#working-with-your-teammates) below.
+**Mac / Linux:**
+```bash
+bash scripts/run-inmemory.sh
+```
 
-### 2. Clone your fork
+**Windows:** double-click `scripts\run-inmemory.bat` (or run it from a terminal).
 
-Replace `<your-username>` with the GitHub username that owns the fork:
+The first run sets up the environment automatically. When it says it's ready, open:
+
+- **http://127.0.0.1:8000/** — the developer portal
+
+It saves data to a file on disk (`backend/.aerrand-data.pkl`), so your accounts,
+deliveries and wallets are still there the next time you run it. Stop it with `Ctrl+C`.
+
+## Running the project (Docker, with persistent storage)
+
+MongoDB support is built in; the Python-only mode above just runs in memory. To keep data
+between restarts, run it with Docker (needs **Docker Desktop**). From the repo root:
 
 ```bash
-git clone https://github.com/<your-username>/uwindsor.ca.submittions.git
-cd uwindsor.ca.submittions
+docker compose up --build
 ```
 
-If you already cloned this repository before forking, you do not need to clone
-again. Point your existing clone at your fork instead:
+This starts the Django API, MongoDB, and Redis. Once it's up, open:
+
+- http://localhost:8000/v1/health
+
+You should see `{"status": "ok", ..., "mongodb": "connected", "redis": "connected"}`.
+
+Stop it with `Ctrl+C` (or `docker compose down`).
+
+## Testing
+
+Run the automated test suite from the `backend` folder:
 
 ```bash
-git remote set-url origin https://github.com/<your-username>/uwindsor.ca.submittions.git
+cd backend
+python manage.py test
 ```
 
-### 3. Create your group's branch and switch to it
+All 123 tests should pass. To test the running app by hand in about a minute:
 
-Git branch names cannot contain spaces, so write the group name with a hyphen:
-lowercase `group`, a hyphen, and your group number.
+1. Open http://127.0.0.1:8000/ and go to **Create delivery**.
+2. Click **Generate test key** — a key starting with `ak_test_` appears and the wallet shows a test balance.
+3. Enter a Windsor pickup and drop-off and click **Get quote** — a price breakdown appears.
+4. Click **Create delivery** — the wallet is charged and the delivery opens in live tracking.
+5. Open **Webhooks** — signed events (created, paid, picked up) appear in the feed.
 
-| Your group | Your branch name |
-|------------|------------------|
-| Group 1    | `group-1`        |
-| Group 6    | `group-6`        |
-| Group 12   | `group-12`       |
+You can also check the API directly: `curl http://127.0.0.1:8000/v1/health`.
 
-```bash
-git checkout -b group-6
-```
-
-### 4. Add your project files
-
-Copy your project into the repository folder. Then stage and commit the files:
-
-```bash
-git add .
-git commit -m "Group 6: initial submission"
-```
-
-### 5. Push your branch to your fork
-
-```bash
-git push -u origin group-6
-```
-
-### 6. Open the pull request
-
-1. Open your fork on GitHub. Click the **Compare & pull request** button that
-   appears after you push. If it does not appear, go to the **Pull requests**
-   tab and click **New pull request**.
-2. Check the two ends of the pull request:
-   - **base repository:** `errand-app-dev-team/uwindsor.ca.submittions`,
-     **base:** `main`
-   - **head repository:** your fork, **compare:** `group-6`
-3. Fill in the title and description as shown below.
-4. Click **Create pull request**.
-
-## What the pull request must contain
-
-**The description must contain your group name.** A pull request without it
-cannot be matched to a group and will not be counted as a submission.
-
-Title:
+## What's in here
 
 ```
-Group 6 submission
+aerrand-developer-api/
+├── README.md               ← you are here
+├── CONTRIBUTING.md         ← how our team works (branches, commits, reviews)
+├── docker-compose.yml      ← runs the API + MongoDB + Redis
+├── scripts/                ← run-inmemory.sh / .bat (easiest way to run)
+├── backend/                ← the Django API service
+│   ├── config/             ← Django project (settings, urls)
+│   ├── apiv1/              ← the full /v1 API (keys, pricing, wallet, tracking, webhooks)
+│   └── requirements.txt
+├── docs/                   ← api contract, proposal, requirements, architecture, demo
+└── .gitignore
 ```
 
-Description:
+## The problem in one sentence
 
-```
-Group: Group 6
-Members: <full names of all group members>
+Today an outside business that wants Aerrand to deliver something has to log into Aerrand's
+dashboard and fill in a form by hand. We built the API key + endpoints that let their
+software do it automatically — priced by the server (never the client), authenticated by a
+hashed API key, and safe to expose to the public internet.
 
-Summary: <one or two sentences on what you are submitting>
-```
+## The five pillars
 
-## Updating your submission
+1. **API key issuance & authentication** — generate, hash-store, scope, and revoke keys.
+2. **Server-trusted pricing & booking** — the server computes the price; never trust the client.
+3. **Automated wallet payment** — atomic debit from the business's prepaid balance.
+4. **Webhooks** — push signed lifecycle events so partners are notified automatically.
+5. **Safety rails** — idempotency, rate limiting, and strict tenant isolation.
 
-Open **one** pull request per group. You do not need a new one for later
-changes: anything you push to the same branch on your fork is added to the
-open pull request automatically.
+## Team
 
-```bash
-git add .
-git commit -m "Describe what you changed"
-git push
-```
+| Name | GitHub | Area |
+|------|--------|------|
+| Nikhil Goud Nathi | @nikhilnathi2003 | API keys & authentication, developer portal, rate limiting |
+| Sujith Chitram | _add handle_ | Pricing, booking, saved addresses, coverage check |
+| Venkata Charan Sai Doniparthi | @charansai50 | Prepaid wallet & signed webhooks |
+| Sai Srinivas Uppara | @lucky100704 | Live tracking, proof of delivery, cancellation rules |
 
-## Working with your teammates
+**Mentor (GA):** Rustem Izmailov
 
-One member forks the repository and opens the pull request. To let the rest of
-the group push to that fork, the owner opens the fork on GitHub and goes to
-**Settings → Collaborators → Add people**.
+## Configuration note
 
-Teammates then clone the fork and check out the existing branch instead of
-creating it again:
-
-```bash
-git clone https://github.com/<fork-owner-username>/uwindsor.ca.submittions.git
-cd uwindsor.ca.submittions
-git checkout group-6
-git pull
-```
-
-## Do not
-
-- Do **not** push to this repository directly. Push to your fork.
-- Do **not** open more than one pull request per group.
-- Do **not** use a branch name other than `group-<your number>`.
-- Do **not** commit large binaries, `node_modules/`, virtual environments, build
-  output, or secrets such as API keys. This repository is public, so anything
-  you commit is visible to everyone. Add a `.gitignore` to your branch for
-  these.
-
-## Checklist before the deadline
-
-- [ ] My branch is named `group-<number>` with my group's number.
-- [ ] All of my group's code is committed and pushed to that branch on our fork.
-- [ ] Our group has one open pull request into `main` of this repository.
-- [ ] The pull request description contains our group name.
-- [ ] I can see all of our files in the pull request's **Files changed** tab.
-
-## Need help?
-
-If you are not sure whether your submission went through, or you opened a pull
-request by mistake, contact the course staff **before** the deadline.
+The settings are for local development (`DEBUG=True`, console email, in-memory or local
+MongoDB). Before any real deployment, set `DEBUG=False`, replace `SECRET_KEY` and
+`API_KEY_HASH_PEPPER`, set a real `MONGO_URL`, and serve over HTTPS. Secrets stay in
+environment variables, never in the code (see `.env.example`).
